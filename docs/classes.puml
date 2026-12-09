@@ -1,0 +1,68 @@
+@startuml classes
+skinparam classAttributeIconSize 0
+
+enum Perfil { ALUNO\nPROFESSOR\nSECRETARIA }
+enum TipoMatricula { OBRIGATORIA\nOPTATIVA }
+enum StatusMatricula { ATIVA\nCANCELADA }
+enum StatusDisciplina { ABERTA\nATIVA\nCANCELADA }
+
+abstract class Usuario {
+  - id: String
+  - nome: String
+  - login: String
+  - senhaHash: String
+  - perfil: Perfil
+}
+class Aluno { - registroAcademico: String\n- cursoId: String }
+class Professor { - departamento: String }
+class Secretaria
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+
+class Curso { - id: String\n- nome: String\n- creditos: int }
+class Semestre {
+  - id: String
+  - rotulo: String
+  - inicioMatriculas: LocalDateTime
+  - fimMatriculas: LocalDateTime
+  - encerrado: boolean
+  + estaAberto(agora): boolean
+}
+class Disciplina {
+  - id: String
+  - codigo: String
+  - nome: String
+  - creditos: int
+  - status: StatusDisciplina
+}
+class Matricula {
+  - id: String
+  - tipo: TipoMatricula
+  - status: StatusMatricula
+  - criadaEm: LocalDateTime
+}
+
+Curso "1" o-- "*" Disciplina : constituído por
+Semestre "1" o-- "*" Disciplina : currículo
+Professor "1" -- "*" Disciplina : leciona
+Aluno "1" -- "*" Matricula
+Disciplina "1" -- "*" Matricula
+Aluno "*" -- "1" Curso : cursa
+
+interface CobrancaGateway { + notificarInscricao(alunoId, semestreId, disciplinaIds) }
+class LogCobrancaGateway
+CobrancaGateway <|.. LogCobrancaGateway
+
+class MatriculaService {
+  + matricular(alunoId, req): MatriculaResponse
+  + cancelar(alunoId, matriculaId)
+  + listarDoAluno(alunoId, semestreId)
+  + alunosDaDisciplina(disciplinaId)
+}
+class SemestreService { + encerrar(id): SemestreResponse }
+class CobrancaService { + notificar(alunoId, semestreId) }
+MatriculaService ..> CobrancaService
+SemestreService ..> CobrancaService
+CobrancaService ..> CobrancaGateway
+@enduml
